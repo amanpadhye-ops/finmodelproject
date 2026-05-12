@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FinModel — DCF & LBO Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root {
+  --bg: #0b0c0e;
+  --bg2: #111316;
+  --bg3: #181b1f;
+  --bg4: #1e2126;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #eef0f3;
+  --text2: #8a8f9a;
+  --text3: #555a65;
+  --accent: #d4f542;
+  --accent2: #b8e020;
+  --accent-dim: rgba(212,245,66,0.1);
+  --accent-dim2: rgba(212,245,66,0.18);
+  --red: #ff5c5c;
+  --green: #4adf8a;
+  --amber: #f5a623;
+  --blue: #4a9eff;
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Mono', monospace;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 13px;
+  line-height: 1.6;
+}
+a { color: var(--accent); text-decoration: none; }
+
+/* ─── NAV ─── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(11,12,14,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 0;
+  padding: 0 2rem; height: 52px;
+}
+.nav-brand {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800; font-size: 16px;
+  color: var(--accent); letter-spacing: -0.02em;
+  margin-right: 2rem;
+}
+.nav-tabs { display: flex; gap: 0; flex: 1; }
+.nav-tab {
+  padding: 0 18px; height: 52px;
+  display: flex; align-items: center;
+  font-size: 12px; font-weight: 500;
+  color: var(--text2); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.nav-actions { display: flex; gap: 8px; margin-left: auto; }
+
+/* ─── BUTTONS ─── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: var(--radius);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px; font-weight: 500;
+  cursor: pointer; border: none; transition: all 0.15s;
+}
+.btn-ghost {
+  background: transparent; color: var(--text2);
+  border: 1px solid var(--border2);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--border2); background: var(--bg3); }
+.btn-accent {
+  background: var(--accent); color: #0b0c0e;
+  border: 1px solid var(--accent);
+}
+.btn-accent:hover { background: var(--accent2); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+.btn-danger { background: transparent; color: var(--red); border: 1px solid rgba(255,92,92,0.3); }
+.btn-danger:hover { background: rgba(255,92,92,0.1); }
+
+/* ─── LAYOUT ─── */
+.page { display: none; padding-top: 52px; min-height: 100vh; }
+.page.active { display: block; }
+.container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+/* ─── HERO ─── */
+.hero {
+  padding: 5rem 2rem 3rem;
+  max-width: 1200px; margin: 0 auto;
+  text-align: center;
+}
+.hero-eyebrow {
+  display: inline-block;
+  font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-dim);
+  border: 1px solid rgba(212,245,66,0.25);
+  padding: 4px 12px; border-radius: 100px; margin-bottom: 1.5rem;
+}
+.hero h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 800; line-height: 1.05;
+  letter-spacing: -0.03em; margin-bottom: 1rem;
+}
+.hero h1 span { color: var(--accent); }
+.hero p { font-size: 15px; color: var(--text2); max-width: 520px; margin: 0 auto 2rem; line-height: 1.7; }
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+/* ─── UPLOAD ZONE ─── */
+.upload-zone {
+  border: 2px dashed var(--border2);
+  border-radius: var(--radius-lg);
+  padding: 3rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg2);
+  margin: 2rem 0;
+}
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--accent-dim); }
+.upload-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+.upload-zone h3 { font-family: 'Syne', sans-serif; font-size: 18px; margin-bottom: 0.5rem; }
+.upload-zone p { color: var(--text2); font-size: 12px; }
+#file-input { display: none; }
+
+/* ─── EXTRACTION STATUS ─── */
+.status-box {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 1.5rem;
+  margin: 1.5rem 0; display: none;
+}
+.status-box.show { display: block; }
+.status-step {
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 0; font-size: 12px; color: var(--text2);
+}
+.status-step.done { color: var(--green); }
+.status-step.active { color: var(--accent); }
+.status-step.error { color: var(--red); }
+.step-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.step-dot.spin { animation: spin 1s linear infinite; }
+
+/* ─── CARDS / SECTIONS ─── */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.card-header {
+  padding: 14px 18px;
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.card-body { padding: 18px; }
+.section-label {
+  font-size: 10px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--text3); margin-bottom: 10px;
+  border-bottom: 1px solid var(--border); padding-bottom: 6px;
+}
+
+/* ─── INPUTS ─── */
+.field-grid { display: grid; gap: 10px; }
+.field-grid-2 { grid-template-columns: 1fr 1fr; }
+.field-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.field-grid-4 { grid-template-columns: repeat(4, 1fr); }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 10px; color: var(--text3); letter-spacing: 0.05em; }
+.field input, .field select {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text); border-radius: var(--radius);
+  padding: 8px 10px; font-family: 'DM Mono', monospace;
+  font-size: 12px; width: 100%;
+  transition: border-color 0.15s;
+}
+.field input:focus, .field select:focus {
+  outline: none; border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.field select option { background: var(--bg3); }
+.field input.ai-filled { border-color: rgba(212,245,66,0.4); background: rgba(212,245,66,0.04); }
+
+/* ─── SCENARIO TOGGLE ─── */
+.scenario-toggle { display: flex; gap: 2px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 3px; width: fit-content; }
+.scenario-btn {
+  padding: 5px 14px; border-radius: 6px; font-size: 11px;
+  font-family: 'DM Mono', monospace; cursor: pointer;
+  border: none; background: transparent; color: var(--text2);
+  transition: all 0.15s;
+}
+.scenario-btn.active { background: var(--bg4); color: var(--text); }
+.scenario-btn[data-s="base"].active { color: var(--blue); }
+.scenario-btn[data-s="upside"].active { color: var(--green); }
+.scenario-btn[data-s="downside"].active { color: var(--red); }
+
+/* ─── RESULTS TABLE ─── */
+.rtable-wrap { overflow-x: auto; }
+.rtable {
+  width: 100%; border-collapse: collapse; font-size: 12px;
+}
+.rtable th {
+  padding: 8px 14px; text-align: right;
+  font-size: 10px; font-weight: 500;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text3); background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+}
+.rtable th:first-child { text-align: left; width: 200px; }
+.rtable td {
+  padding: 7px 14px; text-align: right;
+  border-bottom: 1px solid var(--border);
+  color: var(--text2); white-space: nowrap;
+}
+.rtable td:first-child { text-align: left; color: var(--text3); }
+.rtable tr.sub td { color: var(--text); font-weight: 500; background: rgba(255,255,255,0.02); }
+.rtable tr.hl td { color: var(--accent); font-weight: 500; background: var(--accent-dim); }
+.rtable tr.hl td:first-child { color: var(--accent); }
+.rtable tr.neg td:not(:first-child) { color: var(--red); }
+.rtable tr:last-child td { border-bottom: none; }
+.rtable tr.spacer td { height: 4px; border: none; background: transparent; padding: 0; }
+.rtable tr.indent td:first-child { padding-left: 28px; font-size: 11px; }
+
+/* ─── METRIC CARDS ─── */
+.metrics-row { display: grid; gap: 10px; margin-bottom: 1.5rem; }
+.metrics-row-2 { grid-template-columns: repeat(2, 1fr); }
+.metrics-row-3 { grid-template-columns: repeat(3, 1fr); }
+.metrics-row-4 { grid-template-columns: repeat(4, 1fr); }
+.metrics-row-5 { grid-template-columns: repeat(5, 1fr); }
+.metric {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px;
+}
+.metric-label { font-size: 10px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+.metric-value { font-size: 22px; font-weight: 500; color: var(--text); font-family: 'Syne', sans-serif; }
+.metric-value.green { color: var(--green); }
+.metric-value.red { color: var(--red); }
+.metric-value.accent { color: var(--accent); }
+.metric-value.amber { color: var(--amber); }
+.metric-sub { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+/* ─── SENSITIVITY TABLE ─── */
+.sens-wrap { overflow-x: auto; margin-top: 1rem; }
+.sens-table { border-collapse: collapse; font-size: 11px; width: 100%; }
+.sens-table td, .sens-table th {
+  width: 70px; height: 32px;
+  text-align: center; border: 1px solid var(--border);
+  font-family: 'DM Mono', monospace;
+}
+.sens-table th { background: var(--bg3); color: var(--text3); font-size: 10px; font-weight: 500; }
+.sens-table .axis-label { background: var(--bg3); color: var(--text3); font-weight: 500; min-width: 80px; }
+.sens-hl { background: var(--accent-dim2) !important; color: var(--accent) !important; font-weight: 500; }
+.sens-high { background: rgba(74,223,138,0.15); color: var(--green); }
+.sens-mid { background: rgba(245,166,35,0.12); color: var(--amber); }
+.sens-low { background: rgba(255,92,92,0.12); color: var(--red); }
+.sens-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; }
+.sens-controls label { font-size: 10px; color: var(--text3); }
+.sens-controls select { font-family: 'DM Mono', monospace; font-size: 11px; background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 4px 8px; border-radius: var(--radius); }
+
+/* ─── DEBT SCHEDULE ─── */
+.tranche-row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 36px; gap: 8px; align-items: end; margin-bottom: 8px; }
+.tranche-row .field label { font-size: 10px; }
+.tranche-remove { background: none; border: 1px solid rgba(255,92,92,0.3); color: var(--red); border-radius: var(--radius); width: 32px; height: 34px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+.tranche-remove:hover { background: rgba(255,92,92,0.1); }
+
+/* ─── TABS (inner) ─── */
+.inner-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
+.inner-tab {
+  padding: 8px 16px; font-size: 11px; cursor: pointer;
+  color: var(--text3); border-bottom: 2px solid transparent;
+  margin-bottom: -1px; transition: all 0.15s; background: none; border-top: none; border-left: none; border-right: none;
+  font-family: 'DM Mono', monospace;
+}
+.inner-tab:hover { color: var(--text); }
+.inner-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ─── DIVIDER ─── */
+.divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+.gap { height: 1.5rem; }
+
+/* ─── LOADING OVERLAY ─── */
+#loading-overlay {
+  position: fixed; inset: 0; z-index: 999;
+  background: rgba(11,12,14,0.9);
+  display: none; align-items: center; justify-content: center;
+  flex-direction: column; gap: 1rem;
+}
+#loading-overlay.show { display: flex; }
+.spinner {
+  width: 36px; height: 36px; border: 2px solid var(--border2);
+  border-top-color: var(--accent); border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { color: var(--text2); font-size: 13px; }
+
+/* ─── TOAST ─── */
+#toast {
+  position: fixed; bottom: 2rem; right: 2rem; z-index: 200;
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: var(--radius-lg); padding: 12px 18px;
+  font-size: 12px; color: var(--text);
+  transform: translateY(10px); opacity: 0;
+  transition: all 0.2s; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+#toast.success { border-color: rgba(74,223,138,0.4); color: var(--green); }
+#toast.error { border-color: rgba(255,92,92,0.4); color: var(--red); }
+
+/* ─── MISC ─── */
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 100px;
+  font-size: 10px; font-weight: 500; letter-spacing: 0.05em;
+}
+.badge-accent { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(212,245,66,0.25); }
+.badge-green { background: rgba(74,223,138,0.12); color: var(--green); border: 1px solid rgba(74,223,138,0.25); }
+.badge-red { background: rgba(255,92,92,0.1); color: var(--red); border: 1px solid rgba(255,92,92,0.2); }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ml-auto { margin-left: auto; }
+.note { font-size: 10px; color: var(--text3); margin-top: 4px; }
+.page-header { margin-bottom: 2rem; }
+.page-header h2 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+.page-header p { font-size: 12px; color: var(--text2); }
+pre { white-space: pre-wrap; word-break: break-word; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">FinModel</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('home')">Overview</button>
+    <button class="nav-tab" onclick="showPage('import')">PDF Import</button>
+    <button class="nav-tab" onclick="showPage('dcf')">DCF Model</button>
+    <button class="nav-tab" onclick="showPage('lbo')">LBO Model</button>
+    <button class="nav-tab" onclick="showPage('sensitivity')">Sensitivity</button>
+    <button class="nav-tab" onclick="showPage('debt')">Debt Schedule</button>
+  </div>
+  <div class="nav-actions">
+    <button class="btn btn-ghost btn-sm" onclick="showApiKeyModal()" id="api-key-btn" title="Set API key">🔑 API Key</button>
+    <button class="btn btn-ghost btn-sm" onclick="exportExcel()">⬇ Export Excel</button>
+  </div>
+</nav>
+
+<!-- LOADING OVERLAY -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Processing...</div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ═══════════════════════════ HOME PAGE ═══════════════════════════ -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-eyebrow">AI-Powered Financial Modelling</div>
+    <h1>Build <span>institutional-grade</span><br/>models in minutes</h1>
+    <p>Upload a company PDF — 10-K, CIM, or earnings report — and get a full DCF and LBO model built automatically.</p>
+    <div class="hero-actions">
+      <button class="btn btn-accent" onclick="showPage('import')">Import PDF ↗</button>
+      <button class="btn btn-ghost" onclick="showPage('dcf')">Manual entry</button>
+    </div>
+  </div>
+  <div class="container" style="padding-top:0">
+    <div style="display:grid; grid-template-columns: repeat(3,1fr); gap:1rem; margin-bottom:3rem">
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:1.5rem;margin-bottom:.75rem">📄</div>
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:600;margin-bottom:.5rem">PDF extraction</div>
+          <p style="font-size:11px;color:var(--text2);line-height:1.7">Upload a 10-K, CIM, earnings deck or any financial document. AI extracts revenue, EBITDA, capex, debt, and more automatically.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:1.5rem;margin-bottom:.75rem">📊</div>
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:600;margin-bottom:.5rem">Full line-item models</div>
+          <p style="font-size:11px;color:var(--text2);line-height:1.7">DCF with FCFF build, terminal value, and equity bridge. LBO with full P&L, debt paydown, MoIC and IRR across 3–5 year holds.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div style="font-size:1.5rem;margin-bottom:.75rem">🎯</div>
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:600;margin-bottom:.5rem">Scenarios & sensitivity</div>
+          <p style="font-size:11px;color:var(--text2);line-height:1.7">Base / upside / downside scenarios. 2D sensitivity tables on any axis pair. Multi-tranche debt schedules. One-click Excel export.</p>
+        </div>
+      </div>
+    </div>
+    <div id="home-summary" style="display:none">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Loaded company</span><span id="home-company-name" class="badge badge-accent" style="margin-left:auto"></span></div>
+        <div class="card-body">
+          <div id="home-metrics"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ IMPORT PAGE ═══════════════════════════ -->
+<div id="page-import" class="page">
+  <div class="container">
+    <div class="page-header">
+      <h2>PDF Import</h2>
+      <p>Upload a financial document to auto-populate the DCF and LBO models</p>
+    </div>
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()"
+         ondragover="event.preventDefault();this.classList.add('drag')"
+         ondragleave="this.classList.remove('drag')"
+         ondrop="handleDrop(event)">
+      <div class="upload-icon">📂</div>
+      <h3>Drop your PDF here</h3>
+      <p>or click to browse — 10-K, CIM, earnings report, investor presentation</p>
+      <p style="margin-top:8px;color:var(--text3)">PDF up to 50MB</p>
+    </div>
+    <input type="file" id="file-input" accept=".pdf" onchange="handleFileSelect(event)" />
+
+    <div class="status-box" id="status-box">
+      <div class="section-label">Extraction progress</div>
+      <div id="status-steps"></div>
+    </div>
+
+    <div id="extracted-preview" style="display:none">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Extracted financials</span>
+          <span id="extracted-company" class="badge badge-accent" style="margin-left:auto"></span>
+          <button class="btn btn-accent btn-sm" style="margin-left:10px" onclick="applyExtracted()">Apply to models →</button>
+        </div>
+        <div class="card-body">
+          <div id="extracted-fields" class="field-grid field-grid-3"></div>
+        </div>
+      </div>
+      <div class="gap"></div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">AI summary</span></div>
+        <div class="card-body" id="ai-summary-text" style="font-size:12px;color:var(--text2);line-height:1.8"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ DCF PAGE ═══════════════════════════ -->
+<div id="page-dcf" class="page">
+  <div class="container">
+    <div class="page-header">
+      <div class="row">
+        <div>
+          <h2>DCF Model</h2>
+          <p>Discounted cash flow — 5-year projection with terminal value</p>
+        </div>
+        <div class="scenario-toggle ml-auto">
+          <button class="scenario-btn active" data-s="base" onclick="setScenario('dcf','base')">Base</button>
+          <button class="scenario-btn" data-s="upside" onclick="setScenario('dcf','upside')">Upside</button>
+          <button class="scenario-btn" data-s="downside" onclick="setScenario('dcf','downside')">Downside</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Company financials</span></div>
+        <div class="card-body">
+          <div class="section-label">Base year (Year 0)</div>
+          <div class="field-grid field-grid-2">
+            <div class="field"><label>Revenue ($M)</label><input type="number" id="dcf-rev" value="500" oninput="dcfLiveUpdate()" /></div>
+            <div class="field"><label>EBITDA margin (%)</label><input type="number" id="dcf-ebitda-margin" value="25" oninput="dcfLiveUpdate()" /></div>
+            <div class="field"><label>D&A (% of revenue)</label><input type="number" id="dcf-da" value="4" oninput="dcfLiveUpdate()" /></div>
+            <div class="field"><label>Capex (% of revenue)</label><input type="number" id="dcf-capex" value="5" oninput="dcfLiveUpdate()" /></div>
+            <div class="field"><label>Change in NWC (% rev)</label><input type="number" id="dcf-nwc" value="2" oninput="dcfLiveUpdate()" /></div>
+            <div class="field"><label>Tax rate (%)</label><input type="number" id="dcf-tax" value="25" oninput="dcfLiveUpdate()" /></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Growth & discount rate</span></div>
+        <div class="card-body">
+          <div class="section-label">Growth assumptions</div>
+          <div class="field-grid field-grid-2">
+            <div class="field"><label>Rev growth Y1–Y3 (%)</label><input type="number" id="dcf-growth1" value="12" oninput="dcfLiveUpdate()" /></div>
+            <div class="field"><label>Rev growth Y4–Y5 (%)</label><input type="number" id="dcf-growth2" value="8" oninput="dcfLiveUpdate()" /></div>
+            <div class="field"><label>Terminal growth rate (%)</label><input type="number" id="dcf-tgr" value="2.5" step="0.5" oninput="dcfLiveUpdate()" /></div>
+            <div class="field"><label>WACC (%)</label><input type="number" id="dcf-wacc" value="9.5" step="0.5" oninput="dcfLiveUpdate()" /></div>
+          </div>
+          <div class="divider"></div>
+          <div class="section-label">Equity bridge</div>
+          <div class="field-grid field-grid-2">
+            <div class="field"><label>Net debt ($M)</label><input type="number" id="dcf-debt" value="150" oninput="dcfLiveUpdate()" /></div>
+            <div class="field"><label>Shares outstanding (M)</label><input type="number" id="dcf-shares" value="100" oninput="dcfLiveUpdate()" /></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="dcf-results"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ LBO PAGE ═══════════════════════════ -->
+<div id="page-lbo" class="page">
+  <div class="container">
+    <div class="page-header">
+      <div class="row">
+        <div>
+          <h2>LBO Model</h2>
+          <p>Leveraged buyout — full P&L, debt paydown schedule, returns analysis</p>
+        </div>
+        <div class="scenario-toggle ml-auto">
+          <button class="scenario-btn active" data-s="base" onclick="setScenario('lbo','base')">Base</button>
+          <button class="scenario-btn" data-s="upside" onclick="setScenario('lbo','upside')">Upside</button>
+          <button class="scenario-btn" data-s="downside" onclick="setScenario('lbo','downside')">Downside</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Entry & deal structure</span></div>
+        <div class="card-body">
+          <div class="field-grid field-grid-2">
+            <div class="field"><label>Entry EBITDA ($M)</label><input type="number" id="lbo-ebitda" value="100" oninput="lboLiveUpdate()" /></div>
+            <div class="field"><label>Entry EV/EBITDA multiple</label><input type="number" id="lbo-entry-mult" value="10" step="0.5" oninput="lboLiveUpdate()" /></div>
+            <div class="field"><label>Equity contribution (%)</label><input type="number" id="lbo-equity-pct" value="40" oninput="lboLiveUpdate()" /></div>
+            <div class="field"><label>Management rollover ($M)</label><input type="number" id="lbo-rollover" value="0" oninput="lboLiveUpdate()" /></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Operating assumptions</span></div>
+        <div class="card-body">
+          <div class="field-grid field-grid-2">
+            <div class="field"><label>EBITDA growth/yr (%)</label><input type="number" id="lbo-ebitda-growth" value="10" oninput="lboLiveUpdate()" /></div>
+            <div class="field"><label>D&A (% of EBITDA)</label><input type="number" id="lbo-da" value="15" oninput="lboLiveUpdate()" /></div>
+            <div class="field"><label>Capex (% of EBITDA)</label><input type="number" id="lbo-capex" value="20" oninput="lboLiveUpdate()" /></div>
+            <div class="field"><label>Tax rate (%)</label><input type="number" id="lbo-tax" value="25" oninput="lboLiveUpdate()" /></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-header">
+        <span class="card-title">Debt tranches</span>
+        <button class="btn btn-ghost btn-sm ml-auto" onclick="addTranche()">+ Add tranche</button>
+      </div>
+      <div class="card-body">
+        <div id="tranche-headers" class="tranche-row" style="margin-bottom:4px">
+          <div style="font-size:10px;color:var(--text3)">Tranche name</div>
+          <div style="font-size:10px;color:var(--text3)">Amount ($M)</div>
+          <div style="font-size:10px;color:var(--text3)">Interest rate (%)</div>
+          <div style="font-size:10px;color:var(--text3)">Amortization (%/yr)</div>
+          <div></div>
+        </div>
+        <div id="tranches-container"></div>
+        <div class="note" id="total-debt-note"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-header"><span class="card-title">Exit assumptions</span></div>
+      <div class="card-body">
+        <div class="field-grid field-grid-4">
+          <div class="field"><label>Holding period (years)</label>
+            <select id="lbo-hold" onchange="lboLiveUpdate()">
+              <option value="3">3 years</option>
+              <option value="4">4 years</option>
+              <option value="5" selected>5 years</option>
+            </select>
+          </div>
+          <div class="field"><label>Exit EV/EBITDA multiple</label><input type="number" id="lbo-exit-mult" value="10" step="0.5" oninput="lboLiveUpdate()" /></div>
+          <div class="field"><label>Transaction fees (% EV)</label><input type="number" id="lbo-fees" value="2" step="0.5" oninput="lboLiveUpdate()" /></div>
+          <div class="field"><label>Management carve-out (%)</label><input type="number" id="lbo-carveout" value="10" step="1" oninput="lboLiveUpdate()" /></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="lbo-results"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ SENSITIVITY PAGE ═══════════════════════════ -->
+<div id="page-sensitivity" class="page">
+  <div class="container">
+    <div class="page-header">
+      <h2>Sensitivity Analysis</h2>
+      <p>2D sensitivity tables — run any two inputs against any output metric</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+      <div>
+        <div class="card" style="margin-bottom:1rem">
+          <div class="card-header"><span class="card-title">DCF sensitivity</span></div>
+          <div class="card-body">
+            <div class="sens-controls">
+              <div>
+                <label>Row axis</label><br/>
+                <select id="dcf-sens-row" onchange="buildDCFSens()">
+                  <option value="wacc">WACC (%)</option>
+                  <option value="tgr">Terminal growth (%)</option>
+                  <option value="growth1">Revenue growth (%)</option>
+                  <option value="ebitda-margin">EBITDA margin (%)</option>
+                </select>
+              </div>
+              <div>
+                <label>Col axis</label><br/>
+                <select id="dcf-sens-col" onchange="buildDCFSens()">
+                  <option value="tgr">Terminal growth (%)</option>
+                  <option value="wacc">WACC (%)</option>
+                  <option value="growth1">Revenue growth (%)</option>
+                  <option value="ebitda-margin">EBITDA margin (%)</option>
+                </select>
+              </div>
+              <div>
+                <label>Output</label><br/>
+                <select id="dcf-sens-out" onchange="buildDCFSens()">
+                  <option value="ev">Enterprise value ($M)</option>
+                  <option value="price">Share price ($)</option>
+                  <option value="equity">Equity value ($M)</option>
+                </select>
+              </div>
+            </div>
+            <div class="sens-wrap"><div id="dcf-sens-table"></div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">LBO sensitivity</span></div>
+          <div class="card-body">
+            <div class="sens-controls">
+              <div>
+                <label>Row axis</label><br/>
+                <select id="lbo-sens-row" onchange="buildLBOSens()">
+                  <option value="entry-mult">Entry multiple (x)</option>
+                  <option value="exit-mult">Exit multiple (x)</option>
+                  <option value="ebitda-growth">EBITDA growth (%)</option>
+                  <option value="equity-pct">Equity % (%)</option>
+                </select>
+              </div>
+              <div>
+                <label>Col axis</label><br/>
+                <select id="lbo-sens-col" onchange="buildLBOSens()">
+                  <option value="exit-mult">Exit multiple (x)</option>
+                  <option value="entry-mult">Entry multiple (x)</option>
+                  <option value="ebitda-growth">EBITDA growth (%)</option>
+                  <option value="equity-pct">Equity % (%)</option>
+                </select>
+              </div>
+              <div>
+                <label>Output</label><br/>
+                <select id="lbo-sens-out" onchange="buildLBOSens()">
+                  <option value="irr">IRR (%)</option>
+                  <option value="moic">MoIC (x)</option>
+                  <option value="exit-equity">Exit equity ($M)</option>
+                </select>
+              </div>
+            </div>
+            <div class="sens-wrap"><div id="lbo-sens-table"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ DEBT SCHEDULE PAGE ═══════════════════════════ -->
+<div id="page-debt" class="page">
+  <div class="container">
+    <div class="page-header">
+      <h2>Debt Schedule</h2>
+      <p>Full amortization schedule by tranche</p>
+    </div>
+    <div id="debt-schedule-output"></div>
+  </div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+// ─── STATE ───
+let extractedData = null;
+let currentDCFScenario = 'base';
+let currentLBOScenario = 'base';
+const scenarioMultipliers = {
+  dcf: {
+    base:     { growth1: 1, growth2: 1, margin: 1, wacc: 1 },
+    upside:   { growth1: 1.3, growth2: 1.2, margin: 1.1, wacc: 0.95 },
+    downside: { growth1: 0.6, growth2: 0.7, margin: 0.85, wacc: 1.1 }
+  },
+  lbo: {
+    base:     { ebitdaGrowth: 1, exitMult: 1 },
+    upside:   { ebitdaGrowth: 1.4, exitMult: 1.1 },
+    downside: { ebitdaGrowth: 0.5, exitMult: 0.85 }
+  }
+};
+
+// Default tranches
+let tranches = [
+  { name: 'Senior secured', amount: 300, rate: 6.5, amort: 10 },
+  { name: 'Mezzanine',      amount: 100, rate: 11,  amort: 5  }
+];
+
+// ─── NAVIGATION ───
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const tabs = document.querySelectorAll('.nav-tab');
+  const map = ['home','import','dcf','lbo','sensitivity','debt'];
+  const idx = map.indexOf(id);
+  if (idx >= 0) tabs[idx].classList.add('active');
+
+  if (id === 'dcf') dcfLiveUpdate();
+  if (id === 'lbo') { renderTranches(); lboLiveUpdate(); }
+  if (id === 'sensitivity') { buildDCFSens(); buildLBOSens(); }
+  if (id === 'debt') renderDebtSchedule();
+}
+
+// ─── TOAST ───
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'show ' + type;
+  setTimeout(() => el.className = '', 3000);
+}
+
+// ─── LOADING ───
+function showLoading(msg = 'Processing...') {
+  document.getElementById('loading-text').textContent = msg;
+  document.getElementById('loading-overlay').classList.add('show');
+}
+function hideLoading() { document.getElementById('loading-overlay').classList.remove('show'); }
+
+// ─── NUMBER FORMATTING ───
+function fmt(n, dec = 1) { return isNaN(n) ? '—' : n.toLocaleString('en-US', {minimumFractionDigits:dec,maximumFractionDigits:dec}); }
+function fmtI(n) { return isNaN(n) ? '—' : n.toLocaleString('en-US', {minimumFractionDigits:0,maximumFractionDigits:0}); }
+function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+// ─── PDF HANDLING ───
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type === 'application/pdf') processPDF(file);
+  else toast('Please upload a PDF file', 'error');
+}
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) processPDF(file);
+}
+
+function setStatus(steps) {
+  const box = document.getElementById('status-box');
+  box.classList.add('show');
+  document.getElementById('status-steps').innerHTML = steps.map(s =>
+    `<div class="status-step ${s.state}"><div class="step-dot ${s.state==='active'?'spin':''}"></div>${s.label}</div>`
+  ).join('');
+}
+
+async function processPDF(file) {
+  document.getElementById('extracted-preview').style.display = 'none';
+  setStatus([
+    { label: 'Reading PDF...', state: 'active' },
+    { label: 'Extracting text', state: '' },
+    { label: 'AI analysis', state: '' },
+    { label: 'Populating models', state: '' }
+  ]);
+
+  let pdfText = '';
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const maxPages = Math.min(pdf.numPages, 30);
+
+    setStatus([
+      { label: `PDF loaded — ${pdf.numPages} pages`, state: 'done' },
+      { label: `Extracting text (${maxPages} pages)...`, state: 'active' },
+      { label: 'AI analysis', state: '' },
+      { label: 'Populating models', state: '' }
+    ]);
+
+    for (let i = 1; i <= maxPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      pdfText += content.items.map(item => item.str).join(' ') + '\n';
+    }
+
+    setStatus([
+      { label: `PDF loaded — ${pdf.numPages} pages`, state: 'done' },
+      { label: `Text extracted — ${Math.round(pdfText.length/1000)}k chars`, state: 'done' },
+      { label: 'Sending to AI for analysis...', state: 'active' },
+      { label: 'Populating models', state: '' }
+    ]);
+
+  } catch (err) {
+    setStatus([{ label: 'Failed to read PDF: ' + err.message, state: 'error' }]);
+    return;
+  }
+
+  // Truncate for API
+  const truncated = pdfText.slice(0, 18000);
+  await callClaudeExtract(truncated, file.name);
+}
+
+async function callClaudeExtract(text, filename) {
+  const prompt = `You are a senior financial analyst extracting data for a DCF and LBO model. Return ONLY a valid JSON object — no preamble, no markdown, no backticks, no explanation.
+
+Rules:
+- All dollar values must be in $M (millions). If the document uses thousands, divide by 1000. If it uses billions, multiply by 1000.
+- All percentages should be numbers between 0 and 100 (e.g. 25 for 25%, not 0.25).
+- For D&A and Capex, calculate as a percentage of revenue.
+- For revenueGrowth, use the most recent year-over-year growth rate.
+- For netDebt, calculate as total debt minus cash. If net cash position, use a negative number.
+- If a field truly cannot be found or estimated, use null.
+- Do not include any text outside the JSON object.
+
+Extract these fields:
+{
+  "companyName": string (full legal company name),
+  "summary": string (2-3 sentences: what the company does, its market position, and key financial characteristics),
+  "revenue": number (most recent annual total revenue in $M),
+  "ebitdaMargin": number (EBITDA margin as % of revenue, e.g. 25 for 25%),
+  "ebitda": number (most recent annual EBITDA in $M),
+  "da": number (depreciation and amortization as % of revenue),
+  "capex": number (capital expenditures as % of revenue),
+  "revenueGrowth": number (most recent YoY revenue growth %),
+  "taxRate": number (effective tax rate %),
+  "netDebt": number (total debt minus cash in $M, negative if net cash),
+  "sharesOutstanding": number (diluted shares outstanding in millions),
+  "entryEbitda": number (same as ebitda),
+  "nwcPct": number (change in net working capital as % of revenue, estimate 1-2% if not found)
+}
+
+Document filename: ${filename}
+---
+${text}`;
+
+  try {
+    const apiKey = window._anthropicKey || localStorage.getItem('finmodel_api_key') || '';
+    if (!apiKey) throw new Error('No API key set. Click the key icon in the nav to add your Anthropic API key.');
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error?.message || 'HTTP ' + response.status);
+    }
+
+    const data = await response.json();
+    const raw = data.content.map(b => b.text || '').join('');
+    let parsed;
+    try {
+      const clean = raw.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch {
+      throw new Error('Could not parse AI response');
+    }
+
+    extractedData = parsed;
+    setStatus([
+      { label: 'PDF loaded', state: 'done' },
+      { label: 'Text extracted', state: 'done' },
+      { label: 'AI analysis complete', state: 'done' },
+      { label: 'Ready to apply to models', state: 'done' }
+    ]);
+    showExtracted(parsed);
+
+  } catch (err) {
+    let errMsg = err.message;
+    if (errMsg.includes('401')) errMsg = 'Invalid API key — please check your key and try again';
+    if (errMsg.includes('429')) errMsg = 'Rate limit hit — please wait a moment and try again';
+    if (errMsg.includes('500')) errMsg = 'Anthropic server error — please try again in a moment';
+    setStatus([
+      { label: 'PDF loaded', state: 'done' },
+      { label: 'Text extracted', state: 'done' },
+      { label: 'Error: ' + errMsg, state: 'error' },
+      { label: 'Populating models', state: '' }
+    ]);
+    toast('API error: ' + err.message, 'error');
+  }
+}
+
+function showExtracted(d) {
+  document.getElementById('extracted-company').textContent = d.companyName || 'Unknown';
+  document.getElementById('ai-summary-text').textContent = d.summary || '';
+
+  const fields = [
+    ['Revenue ($M)', d.revenue],
+    ['EBITDA ($M)', d.ebitda],
+    ['EBITDA margin (%)', d.ebitdaMargin],
+    ['D&A (% rev)', d.da],
+    ['Capex (% rev)', d.capex],
+    ['Revenue growth (%)', d.revenueGrowth],
+    ['Tax rate (%)', d.taxRate],
+    ['Net debt ($M)', d.netDebt],
+    ['Shares out. (M)', d.sharesOutstanding],
+    ['NWC change (% rev)', d.nwcPct],
+  ];
+
+  document.getElementById('extracted-fields').innerHTML = fields.map(([label, val]) =>
+    `<div class="metric"><div class="metric-label">${label}</div><div class="metric-value" style="font-size:16px">${val != null ? fmt(val) : '<span style="color:var(--text3)">—</span>'}</div></div>`
+  ).join('');
+
+  document.getElementById('extracted-preview').style.display = 'block';
+}
+
+function applyExtracted() {
+  if (!extractedData) return;
+  const d = extractedData;
+  const setVal = (id, val) => {
+    if (val != null && !isNaN(val)) {
+      const el = document.getElementById(id);
+      if (el) { el.value = parseFloat(val.toFixed(2)); el.classList.add('ai-filled'); }
+    }
+  };
+  setVal('dcf-rev', d.revenue);
+  setVal('dcf-ebitda-margin', d.ebitdaMargin);
+  setVal('dcf-da', d.da || 4);
+  setVal('dcf-capex', d.capex || 5);
+  setVal('dcf-nwc', d.nwcPct || 2);
+  setVal('dcf-tax', d.taxRate || 25);
+  setVal('dcf-growth1', d.revenueGrowth || 8);
+  setVal('dcf-growth2', (d.revenueGrowth || 8) * 0.7);
+  setVal('dcf-debt', d.netDebt);
+  setVal('dcf-shares', d.sharesOutstanding);
+  setVal('lbo-ebitda', d.entryEbitda || d.ebitda);
+  setVal('lbo-ebitda-growth', d.revenueGrowth || 8);
+  setVal('lbo-tax', d.taxRate || 25);
+
+  // Update home summary
+  document.getElementById('home-company-name').textContent = d.companyName || '';
+  document.getElementById('home-metrics').innerHTML = `
+    <div class="metrics-row metrics-row-4">
+      ${d.revenue ? `<div class="metric"><div class="metric-label">Revenue</div><div class="metric-value accent">$${fmtI(d.revenue)}M</div></div>` : ''}
+      ${d.ebitda ? `<div class="metric"><div class="metric-label">EBITDA</div><div class="metric-value">$${fmtI(d.ebitda)}M</div></div>` : ''}
+      ${d.ebitdaMargin ? `<div class="metric"><div class="metric-label">EBITDA margin</div><div class="metric-value">${fmt(d.ebitdaMargin)}%</div></div>` : ''}
+      ${d.netDebt ? `<div class="metric"><div class="metric-label">Net debt</div><div class="metric-value amber">$${fmtI(d.netDebt)}M</div></div>` : ''}
+    </div>
+    <p style="font-size:12px;color:var(--text2);margin-top:8px">${d.summary || ''}</p>`;
+  document.getElementById('home-summary').style.display = 'block';
+
+  toast('Applied to DCF & LBO models ✓', 'success');
+  showPage('dcf');
+}
+
+// ─── SCENARIO ───
+function setScenario(model, s) {
+  if (model === 'dcf') currentDCFScenario = s;
+  else currentLBOScenario = s;
+  const page = document.getElementById('page-' + model);
+  page.querySelectorAll('.scenario-btn').forEach(b => b.classList.toggle('active', b.dataset.s === s));
+  if (model === 'dcf') dcfLiveUpdate();
+  else lboLiveUpdate();
+}
+
+function getScenarioMult(model, key) {
+  const s = model === 'dcf' ? currentDCFScenario : currentLBOScenario;
+  return scenarioMultipliers[model][s][key];
+}
+
+// ─── DCF CALCULATION ───
+function calcDCF(overrides = {}) {
+  const get = (id, def) => overrides[id] !== undefined ? overrides[id] : v(id) || def;
+  const rev0 = get('dcf-rev', 500);
+  const ebitdaM = get('dcf-ebitda-margin', 25) / 100 * getScenarioMult('dcf','margin');
+  const daM = get('dcf-da', 4) / 100;
+  const capexM = get('dcf-capex', 5) / 100;
+  const nwcM = get('dcf-nwc', 2) / 100;
+  const tax = get('dcf-tax', 25) / 100;
+  const g1 = get('dcf-growth1', 12) / 100 * getScenarioMult('dcf','growth1');
+  const g2 = get('dcf-growth2', 8) / 100 * getScenarioMult('dcf','growth2');
+  const tgr = get('dcf-tgr', 2.5) / 100;
+  const wacc = get('dcf-wacc', 9.5) / 100 * getScenarioMult('dcf','wacc');
+  const netDebt = get('dcf-debt', 150);
+  const shares = get('dcf-shares', 100);
+
+  const years = [1,2,3,4,5];
+  const growths = [g1,g1,g1,g2,g2];
+  let rev = rev0;
+  const rows = { rev:[], ebitda:[], da:[], ebit:[], taxAmt:[], nopat:[], capex:[], nwc:[], fcff:[], pv:[] };
+  let sumPV = 0;
+  years.forEach((y,i) => {
+    rev = rev * (1 + growths[i]);
+    const ebitda = rev * ebitdaM;
+    const da = rev * daM;
+    const ebit = ebitda - da;
+    const t = Math.max(ebit,0) * tax;
+    const nopat = ebit - t;
+    const capex = rev * capexM;
+    const nwc = rev * nwcM;
+    const fcff = nopat + da - capex - nwc;
+    const pv = fcff / Math.pow(1+wacc, y);
+    rows.rev.push(rev); rows.ebitda.push(ebitda); rows.da.push(da);
+    rows.ebit.push(ebit); rows.taxAmt.push(t); rows.nopat.push(nopat);
+    rows.capex.push(capex); rows.nwc.push(nwc); rows.fcff.push(fcff); rows.pv.push(pv);
+    sumPV += pv;
+  });
+
+  const termFCFF = rows.fcff[4];
+  const tv = wacc > tgr ? (termFCFF * (1+tgr)) / (wacc - tgr) : 0;
+  const pvTV = tv / Math.pow(1+wacc, 5);
+  const ev = sumPV + pvTV;
+  const equityValue = ev - netDebt;
+  const pricePerShare = equityValue / shares;
+
+  return { rows, sumPV, tv, pvTV, ev, equityValue, pricePerShare, netDebt, shares, wacc: wacc*100, tgr: tgr*100 };
+}
+
+function dcfLiveUpdate() {
+  const R = calcDCF();
+  const yrs = ['Y1','Y2','Y3','Y4','Y5'];
+  const yrH = yrs.map(y => `<th>${y}</th>`).join('');
+
+  const tr = (label, data, cls='', neg=false) => {
+    const cells = data.map(val => `<td>${neg ? (val > 0 ? `(${fmt(val)})` : fmt(-val)) : fmt(val)}</td>`).join('');
+    return `<tr class="${cls}"><td>${label}</td>${cells}</tr>`;
+  };
+
+  const tvPct = R.ev > 0 ? (R.pvTV / R.ev * 100) : 0;
+
+  document.getElementById('dcf-results').innerHTML = `
+    <div class="metrics-row metrics-row-4" style="margin-bottom:1rem">
+      <div class="metric"><div class="metric-label">Enterprise value</div><div class="metric-value accent">$${fmtI(R.ev)}M</div></div>
+      <div class="metric"><div class="metric-label">Equity value</div><div class="metric-value">$${fmtI(R.equityValue)}M</div></div>
+      <div class="metric"><div class="metric-label">Implied share price</div><div class="metric-value">$${fmt(R.pricePerShare,2)}</div></div>
+      <div class="metric"><div class="metric-label">Terminal value % of EV</div><div class="metric-value ${tvPct>80?'red':tvPct>60?'amber':''}">${fmt(tvPct)}%</div></div>
+    </div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-header"><span class="card-title">Free cash flow projection ($M)</span></div>
+      <div class="card-body" style="padding:0">
+        <div class="rtable-wrap">
+          <table class="rtable">
+            <thead><tr><th>Line item</th>${yrH}</tr></thead>
+            <tbody>
+              ${tr('Revenue', R.rows.rev)}
+              ${tr('EBITDA', R.rows.ebitda)}
+              ${tr('D&A', R.rows.da, '', true)}
+              ${tr('EBIT', R.rows.ebit, 'sub')}
+              ${tr('Taxes', R.rows.taxAmt, '', true)}
+              ${tr('NOPAT', R.rows.nopat, 'sub')}
+              <tr class="spacer"><td colspan="6"></td></tr>
+              ${tr('(+) D&A', R.rows.da, 'indent')}
+              ${tr('(−) Capex', R.rows.capex, 'indent', true)}
+              ${tr('(−) Δ NWC', R.rows.nwc, 'indent', true)}
+              ${tr('Free cash flow (FCFF)', R.rows.fcff, 'hl')}
+              ${tr('PV of FCF', R.rows.pv)}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Bridge to equity value ($M)</span></div>
+      <div class="card-body" style="padding:0">
+        <table class="rtable" style="max-width:500px">
+          <tbody>
+            <tr><td>PV of FCFs (Years 1–5)</td><td>$${fmt(R.sumPV)}</td></tr>
+            <tr><td>Terminal value (undiscounted)</td><td>$${fmtI(R.tv)}</td></tr>
+            <tr><td>PV of terminal value</td><td>$${fmt(R.pvTV)}</td></tr>
+            <tr class="sub"><td>Enterprise value</td><td>$${fmtI(R.ev)}M</td></tr>
+            <tr><td>(−) Net debt</td><td>(${fmt(R.netDebt)})</td></tr>
+            <tr class="hl"><td>Equity value</td><td>$${fmtI(R.equityValue)}M</td></tr>
+            <tr><td>Implied share price</td><td>$${fmt(R.pricePerShare,2)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// ─── TRANCHES ───
+function renderTranches() {
+  const container = document.getElementById('tranches-container');
+  container.innerHTML = tranches.map((t,i) => `
+    <div class="tranche-row">
+      <div class="field"><input type="text" value="${t.name}" oninput="tranches[${i}].name=this.value;lboLiveUpdate()" /></div>
+      <div class="field"><input type="number" value="${t.amount}" oninput="tranches[${i}].amount=parseFloat(this.value)||0;lboLiveUpdate()" /></div>
+      <div class="field"><input type="number" value="${t.rate}" step="0.5" oninput="tranches[${i}].rate=parseFloat(this.value)||0;lboLiveUpdate()" /></div>
+      <div class="field"><input type="number" value="${t.amort}" oninput="tranches[${i}].amort=parseFloat(this.value)||0;lboLiveUpdate()" /></div>
+      <button class="tranche-remove" onclick="removeTranche(${i})">×</button>
+    </div>`).join('');
+  const totalDebt = tranches.reduce((s,t) => s+t.amount, 0);
+  document.getElementById('total-debt-note').textContent = `Total debt: $${fmtI(totalDebt)}M`;
+}
+function addTranche() {
+  tranches.push({ name: 'New tranche', amount: 50, rate: 8, amort: 5 });
+  renderTranches(); lboLiveUpdate();
+}
+function removeTranche(i) {
+  tranches.splice(i,1); renderTranches(); lboLiveUpdate();
+}
+
+// ─── LBO CALCULATION ───
+function calcLBO(overrides = {}) {
+  const get = (id, def) => overrides[id] !== undefined ? overrides[id] : v(id) || def;
+  const entryEBITDA = get('lbo-ebitda', 100);
+  const entryMult = get('lbo-entry-mult', 10);
+  const equityPct = get('lbo-equity-pct', 40) / 100;
+  const tax = get('lbo-tax', 25) / 100;
+  const ebitdaGrowth = get('lbo-ebitda-growth', 10) / 100 * getScenarioMult('lbo','ebitdaGrowth');
+  const daM = get('lbo-da', 15) / 100;
+  const capexM = get('lbo-capex', 20) / 100;
+  const hold = parseInt(get('lbo-hold', 5));
+  const exitMult = get('lbo-exit-mult', 10) * getScenarioMult('lbo','exitMult');
+  const feePct = get('lbo-fees', 2) / 100;
+  const carveoutPct = get('lbo-carveout', 10) / 100;
+  const rollover = get('lbo-rollover', 0);
+
+  const entryEV = entryEBITDA * entryMult;
+  const fees = entryEV * feePct;
+  const totalCost = entryEV + fees;
+  const equityIn = totalCost * equityPct - rollover;
+  const totalDebt0 = totalCost - totalCost * equityPct;
+
+  // Scale tranches proportionally to match total debt
+  const tranchesTotal = tranches.reduce((s,t) => s+t.amount, 0);
+  const scaledTranches = tranchesTotal > 0 ? tranches.map(t => ({
+    ...t,
+    scaledAmt: t.amount / tranchesTotal * totalDebt0
+  })) : [{ name:'Term loan', scaledAmt: totalDebt0, rate: 7, amort: 10 }];
+
+  let debtBalances = scaledTranches.map(t => t.scaledAmt);
+  const years = Array.from({length:hold},(_,i)=>i+1);
+  const rows = { ebitda:[], da:[], ebit:[], interest:[], ebt:[], taxAmt:[], ni:[], capex:[], fcf:[], totalInterest:[], totalAmort:[], totalDebt:[] };
+  let prevEBITDA = entryEBITDA;
+
+  years.forEach(() => {
+    const ebitda = prevEBITDA * (1 + ebitdaGrowth);
+    const da = ebitda * daM;
+    const ebit = ebitda - da;
+    const totalInterest = scaledTranches.reduce((s,t,i) => s + debtBalances[i] * t.rate/100, 0);
+    const ebt = ebit - totalInterest;
+    const t = Math.max(ebt, 0) * tax;
+    const ni = ebt - t;
+    const capex = ebitda * capexM;
+    const fcf = ni + da - capex;
+    const amorts = scaledTranches.map((tr,i) => Math.min(tr.scaledAmt * tr.amort/100, debtBalances[i]));
+    const totalAmort = amorts.reduce((s,a) => s+a, 0);
+    debtBalances = debtBalances.map((b,i) => b - amorts[i]);
+    const totalDebt = debtBalances.reduce((s,b) => s+b, 0);
+    rows.ebitda.push(ebitda); rows.da.push(da); rows.ebit.push(ebit);
+    rows.interest.push(totalInterest); rows.ebt.push(ebt); rows.taxAmt.push(t);
+    rows.ni.push(ni); rows.capex.push(capex); rows.fcf.push(fcf);
+    rows.totalInterest.push(totalInterest); rows.totalAmort.push(totalAmort); rows.totalDebt.push(totalDebt);
+    prevEBITDA = ebitda;
+  });
+
+  const exitEBITDA = rows.ebitda[hold-1];
+  const exitEV = exitEBITDA * exitMult;
+  const exitDebt = rows.totalDebt[hold-1];
+  const exitEquity = exitEV - exitDebt;
+  const netProceedsToSponsor = exitEquity * (1 - carveoutPct);
+  const moic = equityIn > 0 ? netProceedsToSponsor / equityIn : 0;
+  const irr = equityIn > 0 && moic > 0 ? (Math.pow(moic, 1/hold) - 1) * 100 : 0;
+
+  return { rows, entryEV, fees, totalCost, equityIn, totalDebt0, exitEBITDA, exitEV, exitDebt, exitEquity, netProceedsToSponsor, moic, irr, hold, scaledTranches, debtBalances };
+}
+
+function lboLiveUpdate() {
+  const R = calcLBO();
+  const yrs = Array.from({length:R.hold},(_,i)=>`Y${i+1}`);
+  const yrH = yrs.map(y=>`<th>${y}</th>`).join('');
+  const tr = (label, data, cls='', neg=false) => {
+    const cells = data.map(val => `<td>${neg?(val>0?`(${fmt(val)})`:fmt(-val)):fmt(val)}</td>`).join('');
+    return `<tr class="${cls}"><td>${label}</td>${cells}</tr>`;
+  };
+
+  const mClass = R.moic >= 3 ? 'green' : R.moic >= 2 ? 'accent' : 'red';
+  const iClass = R.irr >= 25 ? 'green' : R.irr >= 15 ? 'accent' : 'red';
+
+  document.getElementById('lbo-results').innerHTML = `
+    <div class="metrics-row metrics-row-5" style="margin-bottom:1rem">
+      <div class="metric"><div class="metric-label">Entry EV</div><div class="metric-value">$${fmtI(R.entryEV)}M</div></div>
+      <div class="metric"><div class="metric-label">Equity invested</div><div class="metric-value">$${fmtI(R.equityIn)}M</div></div>
+      <div class="metric"><div class="metric-label">Exit equity</div><div class="metric-value">$${fmtI(R.exitEquity)}M</div></div>
+      <div class="metric"><div class="metric-label">MoIC</div><div class="metric-value ${mClass}">${fmt(R.moic,2)}x</div></div>
+      <div class="metric"><div class="metric-label">IRR</div><div class="metric-value ${iClass}">${fmt(R.irr,1)}%</div></div>
+    </div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-header"><span class="card-title">Income statement & cash flows ($M)</span></div>
+      <div class="card-body" style="padding:0">
+        <div class="rtable-wrap">
+          <table class="rtable">
+            <thead><tr><th>Line item</th>${yrH}</tr></thead>
+            <tbody>
+              ${tr('EBITDA', R.rows.ebitda)}
+              ${tr('D&A', R.rows.da, '', true)}
+              ${tr('EBIT', R.rows.ebit, 'sub')}
+              ${tr('Interest expense', R.rows.interest, '', true)}
+              ${tr('EBT', R.rows.ebt, 'sub')}
+              ${tr('Taxes', R.rows.taxAmt, '', true)}
+              ${tr('Net income', R.rows.ni, 'sub')}
+              <tr class="spacer"><td colspan="${R.hold+1}"></td></tr>
+              ${tr('(+) D&A', R.rows.da, 'indent')}
+              ${tr('(−) Capex', R.rows.capex, 'indent', true)}
+              ${tr('Free cash flow', R.rows.fcf, 'hl')}
+              <tr class="spacer"><td colspan="${R.hold+1}"></td></tr>
+              ${tr('Debt amortization', R.rows.totalAmort, '', true)}
+              ${tr('Debt balance (EOY)', R.rows.totalDebt)}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Transaction summary & returns ($M)</span></div>
+      <div class="card-body" style="padding:0">
+        <table class="rtable" style="max-width:500px">
+          <tbody>
+            <tr><td>Purchase price (EV)</td><td>$${fmtI(R.entryEV)}M</td></tr>
+            <tr><td>Transaction fees</td><td>($${fmt(R.fees)}M)</td></tr>
+            <tr class="sub"><td>Total cost basis</td><td>$${fmtI(R.totalCost)}M</td></tr>
+            <tr><td>Debt financing</td><td>$${fmtI(R.totalDebt0)}M</td></tr>
+            <tr class="sub"><td>Sponsor equity invested</td><td>$${fmtI(R.equityIn)}M</td></tr>
+            <tr class="spacer"><td colspan="2"></td></tr>
+            <tr><td>Exit EBITDA</td><td>$${fmt(R.exitEBITDA)}M</td></tr>
+            <tr><td>Exit EV/EBITDA multiple</td><td>${fmt(v('lbo-exit-mult'),1)}x</td></tr>
+            <tr class="sub"><td>Exit EV</td><td>$${fmtI(R.exitEV)}M</td></tr>
+            <tr><td>Remaining debt at exit</td><td>($${fmt(R.exitDebt)}M)</td></tr>
+            <tr><td>Gross exit equity</td><td>$${fmtI(R.exitEquity)}M</td></tr>
+            <tr><td>Mgmt carve-out (${v('lbo-carveout')}%)</td><td>($${fmt(R.exitEquity*v('lbo-carveout')/100)}M)</td></tr>
+            <tr class="hl"><td>Net proceeds to sponsor</td><td>$${fmtI(R.netProceedsToSponsor)}M</td></tr>
+            <tr><td>MoIC</td><td>${fmt(R.moic,2)}x</td></tr>
+            <tr><td>IRR (${R.hold}-year hold)</td><td>${fmt(R.irr,1)}%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// ─── SENSITIVITY ───
+const sensRanges = {
+  dcf: {
+    'wacc':          { base: () => v('dcf-wacc'),          steps: [-2,-1,0,1,2], label: 'WACC (%)', fmt: x => fmt(x,1) },
+    'tgr':           { base: () => v('dcf-tgr'),           steps: [-1.5,-0.75,0,0.75,1.5], label: 'Term. growth (%)', fmt: x => fmt(x,1) },
+    'growth1':       { base: () => v('dcf-growth1'),       steps: [-4,-2,0,2,4], label: 'Rev growth (%)', fmt: x => fmt(x,1) },
+    'ebitda-margin': { base: () => v('dcf-ebitda-margin'), steps: [-4,-2,0,2,4], label: 'EBITDA margin (%)', fmt: x => fmt(x,1) }
+  },
+  lbo: {
+    'entry-mult':    { base: () => v('lbo-entry-mult'),    steps: [-2,-1,0,1,2], label: 'Entry multiple (x)', fmt: x => fmt(x,1) },
+    'exit-mult':     { base: () => v('lbo-exit-mult'),     steps: [-2,-1,0,1,2], label: 'Exit multiple (x)', fmt: x => fmt(x,1) },
+    'ebitda-growth': { base: () => v('lbo-ebitda-growth'), steps: [-6,-3,0,3,6], label: 'EBITDA growth (%)', fmt: x => fmt(x,1) },
+    'equity-pct':    { base: () => v('lbo-equity-pct'),    steps: [-10,-5,0,5,10], label: 'Equity % (%)', fmt: x => fmt(x,0) }
+  }
+};
+
+function buildSensTable(model, rowKey, colKey, outKey, containerId) {
+  const ranges = sensRanges[model];
+  const rowCfg = ranges[rowKey];
+  const colCfg = ranges[colKey];
+  const rowBase = rowCfg.base();
+  const colBase = colCfg.base();
+  const rowVals = rowCfg.steps.map(s => rowBase + s);
+  const colVals = colCfg.steps.map(s => colBase + s);
+
+  // Build matrix
+  const matrix = rowVals.map(rv => colVals.map(cv => {
+    const overrides = {};
+    overrides[model === 'dcf' ? `dcf-${rowKey}` : `lbo-${rowKey}`] = rv;
+    overrides[model === 'dcf' ? `dcf-${colKey}` : `lbo-${colKey}`] = cv;
+    const R = model === 'dcf' ? calcDCF(overrides) : calcLBO(overrides);
+    if (model === 'dcf') {
+      if (outKey === 'ev') return R.ev;
+      if (outKey === 'price') return R.pricePerShare;
+      if (outKey === 'equity') return R.equityValue;
+    } else {
+      if (outKey === 'irr') return R.irr;
+      if (outKey === 'moic') return R.moic;
+      if (outKey === 'exit-equity') return R.exitEquity;
+    }
+  }));
+
+  const allVals = matrix.flat().filter(x => isFinite(x));
+  const minV = Math.min(...allVals), maxV = Math.max(...allVals);
+  const range = maxV - minV || 1;
+
+  const colorClass = (val) => {
+    if (!isFinite(val)) return '';
+    const pct = (val - minV) / range;
+    if (pct >= 0.67) return 'sens-high';
+    if (pct >= 0.33) return 'sens-mid';
+    return 'sens-low';
+  };
+
+  const formatVal = (val) => {
+    if (!isFinite(val)) return '—';
+    if (outKey === 'irr') return fmt(val,1) + '%';
+    if (outKey === 'moic') return fmt(val,2) + 'x';
+    if (outKey === 'price') return '$' + fmt(val,2);
+    return '$' + fmtI(val) + 'M';
+  };
+
+  const isBaseRow = (rv) => Math.abs(rv - rowBase) < 0.001;
+  const isBaseCol = (cv) => Math.abs(cv - colBase) < 0.001;
+
+  let html = `<table class="sens-table"><thead><tr>
+    <th class="axis-label">${rowCfg.label} \\ ${colCfg.label}</th>
+    ${colVals.map(cv => `<th ${isBaseCol(cv)?'style="color:var(--accent)"':''}>${colCfg.fmt(cv)}</th>`).join('')}
+  </tr></thead><tbody>`;
+
+  matrix.forEach((row, ri) => {
+    const rv = rowVals[ri];
+    const baseRow = isBaseRow(rv);
+    html += `<tr>
+      <td class="axis-label" ${baseRow?'style="color:var(--accent)"':''}>${rowCfg.fmt(rv)}</td>
+      ${row.map((val, ci) => {
+        const baseCell = baseRow && isBaseCol(colVals[ci]);
+        const cls = baseCell ? 'sens-hl' : colorClass(val);
+        return `<td class="${cls}">${formatVal(val)}</td>`;
+      }).join('')}
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  document.getElementById(containerId).innerHTML = html;
+}
+
+function buildDCFSens() {
+  const r = document.getElementById('dcf-sens-row').value;
+  const c = document.getElementById('dcf-sens-col').value;
+  const o = document.getElementById('dcf-sens-out').value;
+  if (r !== c) buildSensTable('dcf', r, c, o, 'dcf-sens-table');
+}
+function buildLBOSens() {
+  const r = document.getElementById('lbo-sens-row').value;
+  const c = document.getElementById('lbo-sens-col').value;
+  const o = document.getElementById('lbo-sens-out').value;
+  if (r !== c) buildSensTable('lbo', r, c, o, 'lbo-sens-table');
+}
+
+// ─── DEBT SCHEDULE ───
+function renderDebtSchedule() {
+  const R = calcLBO();
+  const hold = parseInt(v('lbo-hold') || 5);
+  const yrs = Array.from({length:hold},(_,i)=>i+1);
+
+  let html = '';
+  R.scaledTranches.forEach((tranche) => {
+    let bal = tranche.scaledAmt;
+    const rows = yrs.map(y => {
+      const interest = bal * tranche.rate / 100;
+      const amort = Math.min(tranche.scaledAmt * tranche.amort / 100, bal);
+      const openBal = bal;
+      bal = bal - amort;
+      return { y, openBal, interest, amort, closeBal: bal };
+    });
+
+    html += `
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-header">
+          <span class="card-title">${tranche.name}</span>
+          <span class="badge badge-accent" style="margin-left:auto">$${fmtI(tranche.scaledAmt)}M @ ${tranche.rate}%</span>
+        </div>
+        <div class="card-body" style="padding:0">
+          <table class="rtable">
+            <thead><tr><th>Year</th><th>Opening balance</th><th>Interest expense</th><th>Amortization</th><th>Closing balance</th></tr></thead>
+            <tbody>
+              ${rows.map(r => `<tr>
+                <td style="text-align:left">Year ${r.y}</td>
+                <td>$${fmt(r.openBal)}</td>
+                <td style="color:var(--red)">($${fmt(r.interest)})</td>
+                <td style="color:var(--amber)">($${fmt(r.amort)})</td>
+                <td>${r.closeBal > 0.1 ? '$'+fmt(r.closeBal) : '<span style="color:var(--green)">—</span>'}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  });
+
+  // Total debt summary
+  const totalSchedule = yrs.map((_,yi) => ({
+    y: yi+1,
+    interest: R.rows.interest[yi],
+    amort: R.rows.totalAmort[yi],
+    balance: R.rows.totalDebt[yi]
+  }));
+
+  html += `
+    <div class="card">
+      <div class="card-header"><span class="card-title">Total debt summary</span></div>
+      <div class="card-body" style="padding:0">
+        <table class="rtable">
+          <thead><tr><th>Year</th><th>Total interest</th><th>Total amortization</th><th>Total debt balance</th><th>Leverage (Debt/EBITDA)</th></tr></thead>
+          <tbody>
+            ${totalSchedule.map((r,i) => `<tr>
+              <td style="text-align:left">Year ${r.y}</td>
+              <td style="color:var(--red)">($${fmt(r.interest)})</td>
+              <td style="color:var(--amber)">($${fmt(r.amort)})</td>
+              <td>$${fmt(r.balance)}</td>
+              <td>${fmt(r.balance / R.rows.ebitda[i],1)}x</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+
+  document.getElementById('debt-schedule-output').innerHTML = html;
+}
+
+// ─── EXCEL EXPORT ───
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+
+  // DCF sheet
+  try {
+    const R = calcDCF();
+    const dcfData = [
+      ['DCF Model', '', 'Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5'],
+      ['Revenue ($M)', '', ...R.rows.rev.map(x=>parseFloat(x.toFixed(1)))],
+      ['EBITDA', '', ...R.rows.ebitda.map(x=>parseFloat(x.toFixed(1)))],
+      ['D&A', '', ...R.rows.da.map(x=>parseFloat((-x).toFixed(1)))],
+      ['EBIT', '', ...R.rows.ebit.map(x=>parseFloat(x.toFixed(1)))],
+      ['Taxes', '', ...R.rows.taxAmt.map(x=>parseFloat((-x).toFixed(1)))],
+      ['NOPAT', '', ...R.rows.nopat.map(x=>parseFloat(x.toFixed(1)))],
+      ['(+) D&A', '', ...R.rows.da.map(x=>parseFloat(x.toFixed(1)))],
+      ['(−) Capex', '', ...R.rows.capex.map(x=>parseFloat((-x).toFixed(1)))],
+      ['(−) Δ NWC', '', ...R.rows.nwc.map(x=>parseFloat((-x).toFixed(1)))],
+      ['FCFF', '', ...R.rows.fcff.map(x=>parseFloat(x.toFixed(1)))],
+      ['PV of FCF', '', ...R.rows.pv.map(x=>parseFloat(x.toFixed(1)))],
+      [],
+      ['Enterprise value ($M)', parseFloat(R.ev.toFixed(1))],
+      ['Equity value ($M)', parseFloat(R.equityValue.toFixed(1))],
+      ['Implied share price ($)', parseFloat(R.pricePerShare.toFixed(2))],
+      ['Terminal value % of EV', parseFloat((R.pvTV/R.ev*100).toFixed(1))],
+    ];
+    const dcfWs = XLSX.utils.aoa_to_sheet(dcfData);
+    XLSX.utils.book_append_sheet(wb, dcfWs, 'DCF Model');
+  } catch(e) {}
+
+  // LBO sheet
+  try {
+    const L = calcLBO();
+    const hold = L.hold;
+    const yrs = Array.from({length:hold},(_,i)=>`Year ${i+1}`);
+    const lboData = [
+      ['LBO Model', '', ...yrs],
+      ['EBITDA ($M)', '', ...L.rows.ebitda.map(x=>parseFloat(x.toFixed(1)))],
+      ['EBIT', '', ...L.rows.ebit.map(x=>parseFloat(x.toFixed(1)))],
+      ['Interest expense', '', ...L.rows.interest.map(x=>parseFloat((-x).toFixed(1)))],
+      ['EBT', '', ...L.rows.ebt.map(x=>parseFloat(x.toFixed(1)))],
+      ['Net income', '', ...L.rows.ni.map(x=>parseFloat(x.toFixed(1)))],
+      ['Free cash flow', '', ...L.rows.fcf.map(x=>parseFloat(x.toFixed(1)))],
+      ['Debt amortization', '', ...L.rows.totalAmort.map(x=>parseFloat((-x).toFixed(1)))],
+      ['Debt balance', '', ...L.rows.totalDebt.map(x=>parseFloat(x.toFixed(1)))],
+      [],
+      ['Entry EV ($M)', parseFloat(L.entryEV.toFixed(1))],
+      ['Equity invested ($M)', parseFloat(L.equityIn.toFixed(1))],
+      ['Exit EV ($M)', parseFloat(L.exitEV.toFixed(1))],
+      ['Exit equity ($M)', parseFloat(L.exitEquity.toFixed(1))],
+      ['MoIC', parseFloat(L.moic.toFixed(2))],
+      ['IRR (%)', parseFloat(L.irr.toFixed(1))],
+    ];
+    const lboWs = XLSX.utils.aoa_to_sheet(lboData);
+    XLSX.utils.book_append_sheet(wb, lboWs, 'LBO Model');
+  } catch(e) {}
+
+  // Sensitivity
+  try {
+    const sensDCF = [];
+    const waccRange = [-2,-1,0,1,2].map(s => v('dcf-wacc')+s);
+    const tgrRange = [-1.5,-0.75,0,0.75,1.5].map(s => v('dcf-tgr')+s);
+    sensDCF.push(['DCF Sensitivity — EV ($M) by WACC vs Terminal Growth', '', ...tgrRange.map(t => `TGR ${fmt(t,1)}%`)]);
+    waccRange.forEach(wacc => {
+      const row = [`WACC ${fmt(wacc,1)}%`, ''];
+      tgrRange.forEach(tgr => {
+        const R = calcDCF({'dcf-wacc': wacc, 'dcf-tgr': tgr});
+        row.push(parseFloat(R.ev.toFixed(1)));
+      });
+      sensDCF.push(row);
+    });
+    sensDCF.push([]);
+    const entryRange = [-2,-1,0,1,2].map(s => v('lbo-entry-mult')+s);
+    const exitRange = [-2,-1,0,1,2].map(s => v('lbo-exit-mult')+s);
+    sensDCF.push(['LBO Sensitivity — IRR (%) by Entry vs Exit Multiple', '', ...exitRange.map(e => `Exit ${fmt(e,1)}x`)]);
+    entryRange.forEach(em => {
+      const row = [`Entry ${fmt(em,1)}x`, ''];
+      exitRange.forEach(xm => {
+        const L = calcLBO({'lbo-entry-mult': em, 'lbo-exit-mult': xm});
+        row.push(parseFloat(L.irr.toFixed(1)));
+      });
+      sensDCF.push(row);
+    });
+    const sensWs = XLSX.utils.aoa_to_sheet(sensDCF);
+    XLSX.utils.book_append_sheet(wb, sensWs, 'Sensitivity');
+  } catch(e) {}
+
+  XLSX.writeFile(wb, 'FinModel_Export.xlsx');
+  toast('Excel file downloaded ✓', 'success');
+}
+
+// ─── API KEY MODAL ───
+function showApiKeyModal() {
+  const existing = localStorage.getItem('finmodel_api_key') || '';
+  const modal = document.createElement('div');
+  modal.id = 'api-modal';
+  modal.style.cssText = 'position:fixed;inset:0;z-index:1000;background:rgba(11,12,14,0.9);display:flex;align-items:center;justify-content:center;';
+  modal.innerHTML = `
+    <div style="background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:2rem;width:440px;max-width:90vw">
+      <div style="font-family:Syne,sans-serif;font-size:16px;font-weight:700;margin-bottom:0.5rem">Anthropic API Key</div>
+      <p style="font-size:11px;color:var(--text2);margin-bottom:1.25rem;line-height:1.7">Required for AI-powered PDF extraction. Your key is stored only in your browser — never on any server.<br><br>Get a free key at <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent)">console.anthropic.com</a> → API Keys → Create Key.</p>
+      <div style="position:relative;margin-bottom:8px">
+        <input type="password" id="api-key-input" placeholder="sk-ant-api03-..." value="${existing}"
+          style="width:100%;background:var(--bg);border:1px solid var(--border2);color:var(--text);border-radius:var(--radius);padding:10px 36px 10px 12px;font-family:DM Mono,monospace;font-size:12px;" />
+        <button onclick="const i=document.getElementById('api-key-input');i.type=i.type==='password'?'text':'password'" 
+          style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text3);cursor:pointer;font-size:14px">👁</button>
+      </div>
+      <div id="key-error" style="font-size:11px;color:var(--red);margin-bottom:8px;display:none">Key must start with "sk-ant-"</div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:1rem">🔒 Stored locally in your browser. Never transmitted to any server except Anthropic directly.</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="document.getElementById('api-modal').remove()">Cancel</button>
+        <button class="btn btn-accent" onclick="saveApiKey()">Save & activate</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  setTimeout(() => document.getElementById('api-key-input').focus(), 50);
+}
+
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  const errEl = document.getElementById('key-error');
+  if (!key.startsWith('sk-ant-')) {
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+  localStorage.setItem('finmodel_api_key', key);
+  window._anthropicKey = key;
+  const btn = document.getElementById('api-key-btn');
+  if (btn) { btn.style.color = 'var(--green)'; btn.textContent = '🔑 Key active'; }
+  toast('API key saved — PDF extraction is now active ✓', 'success');
+  document.getElementById('api-modal').remove();
+}
+
+// ─── PRELOAD DEMO DATA (NovaTech Software) ───
+function loadDemoData() {
+  const demo = {
+    companyName: 'NovaTech Software, Inc.',
+    summary: 'NovaTech Software is a cloud-based enterprise SaaS company providing workflow automation and AI-assisted analytics to 3,400+ enterprise clients across the US, Europe, and APAC. Strong subscription model with 28% EBITDA margins and 19% revenue growth.',
+    revenue: 312.4,
+    ebitda: 87.5,
+    ebitdaMargin: 28.0,
+    da: 3.0,
+    capex: 4.3,
+    revenueGrowth: 19.3,
+    taxRate: 42.0,
+    netDebt: 28.6,
+    sharesOutstanding: 22.4,
+    entryEbitda: 87.5,
+    nwcPct: 1.0
+  };
+
+  const setVal = (id, val) => {
+    if (val != null && !isNaN(val)) {
+      const el = document.getElementById(id);
+      if (el) { el.value = parseFloat(val.toFixed(2)); el.classList.add('ai-filled'); }
+    }
+  };
+
+  setVal('dcf-rev', demo.revenue);
+  setVal('dcf-ebitda-margin', demo.ebitdaMargin);
+  setVal('dcf-da', demo.da);
+  setVal('dcf-capex', demo.capex);
+  setVal('dcf-nwc', demo.nwcPct);
+  setVal('dcf-tax', demo.taxRate);
+  setVal('dcf-growth1', demo.revenueGrowth);
+  setVal('dcf-growth2', parseFloat((demo.revenueGrowth * 0.7).toFixed(1)));
+  setVal('dcf-debt', demo.netDebt);
+  setVal('dcf-shares', demo.sharesOutstanding);
+  setVal('lbo-ebitda', demo.entryEbitda);
+  setVal('lbo-ebitda-growth', demo.revenueGrowth);
+  setVal('lbo-tax', demo.taxRate);
+
+  document.getElementById('home-company-name').textContent = demo.companyName;
+  document.getElementById('home-metrics').innerHTML =
+    '<div class="metrics-row metrics-row-4">' +
+    '<div class="metric"><div class="metric-label">Revenue</div><div class="metric-value accent">$312M</div><div class="metric-sub">+19.3% YoY</div></div>' +
+    '<div class="metric"><div class="metric-label">EBITDA</div><div class="metric-value">$87.5M</div><div class="metric-sub">28.0% margin</div></div>' +
+    '<div class="metric"><div class="metric-label">Net debt</div><div class="metric-value amber">$28.6M</div><div class="metric-sub">0.3x leverage</div></div>' +
+    '<div class="metric"><div class="metric-label">Shares out.</div><div class="metric-value">22.4M</div><div class="metric-sub">Diluted</div></div>' +
+    '</div>' +
+    '<p style="font-size:12px;color:var(--text2);margin-top:8px">' + demo.summary + '</p>';
+  document.getElementById('home-summary').style.display = 'block';
+
+  showExtracted(demo);
+  dcfLiveUpdate();
+  lboLiveUpdate();
+}
+
+// ─── INIT ───
+window.addEventListener('DOMContentLoaded', () => {
+  renderTranches();
+  loadDemoData();
+  const saved = localStorage.getItem('finmodel_api_key');
+  if (saved) {
+    window._anthropicKey = saved;
+    const btn = document.getElementById('api-key-btn');
+    if (btn) btn.style.color = 'var(--green)';
+  }
+});
+</script>
+</body>
+</html>
